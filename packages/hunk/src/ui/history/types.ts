@@ -43,6 +43,8 @@ export interface HistoryRuntime {
   ): Promise<ExtensionVcsHistoryRangeReviewAction>;
   /** Replace the current provider cursor for an explicit interactive refresh. */
   reopenSource(signal?: AbortSignal): Promise<VcsHistorySource>;
+  /** Cheap provider signature used by `hunk log --watch`. */
+  watchSignature?(signal?: AbortSignal): Promise<string>;
   close(): Promise<void>;
 }
 

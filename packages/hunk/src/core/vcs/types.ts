@@ -70,6 +70,14 @@ export interface VcsHistoryCapability {
     context: VcsLoadContext,
     options?: ExtensionVcsHistoryReviewOptions,
   ): Promise<ExtensionVcsHistoryRangeReviewAction>;
+  /**
+   * Cheap change signature for auto-refresh. Providers may omit it when their
+   * history cannot be observed cheaply.
+   */
+  watchSignature?(
+    input: ExtensionVcsHistoryInput,
+    context: VcsLoadContext,
+  ): string | Promise<string>;
 }
 
 /**

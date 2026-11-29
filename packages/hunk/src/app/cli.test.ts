@@ -518,6 +518,16 @@ describe("parseCli", () => {
     );
   });
 
+  test("parses log watch and rejects it with --static", async () => {
+    expect(await parseCli(["bun", "hunk", "log", "--watch"])).toMatchObject({
+      kind: "history",
+      watch: true,
+    });
+    await expect(parseCli(["bun", "hunk", "log", "--watch", "--static"])).rejects.toThrow(
+      "drop --static",
+    );
+  });
+
   test("preserves opaque provider-planned history reviews through the private handoff", async () => {
     const encoded = (value: unknown) =>
       Buffer.from(JSON.stringify(value), "utf8").toString("base64url");

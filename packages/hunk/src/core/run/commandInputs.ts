@@ -155,6 +155,8 @@ export interface HistoryCommandInput {
   ascii: boolean;
   /** Force scrollback output even when stdin and stdout are terminals. */
   static: boolean;
+  /** Poll the VCS provider and refresh history when it changes. */
+  watch?: boolean;
   theme?: string;
   vcs?: string;
   extensionsEnabled: boolean;

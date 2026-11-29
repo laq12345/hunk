@@ -1,4 +1,6 @@
 import { spawn } from "node:child_process";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import {
   HunkExtensionUserError,
@@ -310,6 +312,20 @@ function resolveHistoryRepoRoot({ cwd, jjExecutable = "jj" }: JjHistoryOptions) 
   const repoRoot = result.stdout?.toString().trim();
   if (!repoRoot) throw new Error("Jujutsu returned an empty repository root.");
   return normalizePathForOS(repoRoot);
+}
+
+/**
+ * Read Jujutsu's operation heads, which move whenever any commit or bookmark
+ * changes. `hunk log` runs with --ignore-working-copy, so this stays cheap.
+ */
+export function readJjHistoryWatchSignature({ cwd, jjExecutable = "jj" }: JjHistoryOptions) {
+  const repoRoot = resolveHistoryRepoRoot({ cwd, jjExecutable });
+  const heads = join(repoRoot, ".jj", "repo", "op_heads", "heads");
+  try {
+    return readdirSync(heads).sort().join("\n");
+  } catch {
+    return "";
+  }
 }
 
 /** Return whether traversal filters can omit direct parents from the emitted commit stream. */

@@ -143,6 +143,25 @@ function hasHead(options: GitHistoryOptions) {
   return runGit(["rev-parse", "--verify", "--quiet", "HEAD"], options, [0, 1]).trim().length > 0;
 }
 
+/** Read the refs whose movement changes what `hunk log` displays. */
+export function readGitHistoryWatchSignature({ cwd, gitExecutable = "git" }: GitHistoryOptions) {
+  const options = { cwd, gitExecutable };
+  return [
+    runGit(["symbolic-ref", "-q", "HEAD"], options, [0, 1]).trim(),
+    runGit(["rev-parse", "--verify", "--quiet", "HEAD"], options, [0, 1]).trim(),
+    runGit(
+      [
+        "for-each-ref",
+        "--format=%(refname) %(objectname)",
+        "refs/heads",
+        "refs/remotes",
+        "refs/tags",
+      ],
+      options,
+    ),
+  ].join("\n");
+}
+
 /** Refuse a positional revision that Git could reinterpret as an option. */
 function requireRevision(value: string) {
   if (!value || value.startsWith("-")) {

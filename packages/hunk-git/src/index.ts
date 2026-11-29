@@ -26,6 +26,7 @@ import {
   loadGitReviewCommits,
   openGitHistory,
   planGitHistoryRangeReview,
+  readGitHistoryWatchSignature,
 } from "./history";
 import { createGitStatusCapability } from "./status";
 import { buildGitMetadataTargets } from "./watchTargets";
@@ -373,6 +374,9 @@ export function createGitVcsAdapter({
       },
       planRangeReview(selection, { cwd, signal }, options?: { parentRevisionId?: string }) {
         return planGitHistoryRangeReview(selection, { cwd, gitExecutable, signal }, options);
+      },
+      watchSignature(_input, { cwd }) {
+        return readGitHistoryWatchSignature({ cwd, gitExecutable });
       },
     },
     operations: {

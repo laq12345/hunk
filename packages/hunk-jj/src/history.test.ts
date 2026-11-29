@@ -10,6 +10,7 @@ import {
   openJjHistory,
   parseJjHistory,
   planJjHistoryRangeReview,
+  readJjHistoryWatchSignature,
 } from "./history";
 
 const tempDirs: string[] = [];
@@ -298,4 +299,13 @@ describe("Jujutsu history production", () => {
     },
     20_000,
   );
+
+  jjTest("watch signature follows repository operations", () => {
+    const repo = createJjOnlyTestRepo();
+    const before = readJjHistoryWatchSignature({ cwd: repo });
+    expect(readJjHistoryWatchSignature({ cwd: repo })).toBe(before);
+
+    jj(repo, "describe", "-m", "changed");
+    expect(readJjHistoryWatchSignature({ cwd: repo })).not.toBe(before);
+  });
 });

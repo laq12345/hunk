@@ -918,6 +918,16 @@ export interface ExtensionVcsHistoryCapability {
     context: ExtensionVcsLoadContext,
     options?: ExtensionVcsHistoryReviewOptions,
   ): ExtensionVcsHistoryRangeReviewAction | Promise<ExtensionVcsHistoryRangeReviewAction>;
+  /**
+   * Return a cheap signature of the provider state that history displays.
+   *
+   * Hunk polls this while `hunk log --watch` runs and reloads history when it
+   * changes. Providers that cannot observe history cheaply may omit it.
+   */
+  watchSignature?(
+    input: ExtensionVcsHistoryInput,
+    context: ExtensionVcsLoadContext,
+  ): string | Promise<string>;
 }
 
 /** Describe an observed fact without turning unavailable metadata into a clean result. */

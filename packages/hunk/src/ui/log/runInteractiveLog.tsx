@@ -33,12 +33,13 @@ export async function runInteractiveLog(
     ]);
   }
 
-  const controller = new LogController(runtime);
+  const controller = new LogController(runtime, { watch: runtime.input.watch });
   const initialRoute: HistorySurfaceRoute = { kind: "history", controller, runtime };
 
   let runnerOwnsCleanup = false;
   try {
     await controller.loadMore();
+    await controller.startWatch();
     runnerOwnsCleanup = true;
     const exitCode = await runHunkSession({
       stdin,

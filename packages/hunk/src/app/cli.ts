@@ -327,6 +327,10 @@ export const CLI_REFERENCE_COMMANDS = {
       { flag: "--theme <id>", description: "use the same theme as Hunk review" },
       { flag: "--ascii", description: "use an ASCII graph" },
       { flag: "--static", description: "print static output, paging when needed" },
+      {
+        flag: "--watch",
+        description: "auto-refresh when repository history changes",
+      },
       { flag: "--vcs <id>", description: "select a VCS history provider" },
       {
         flag: "--extension <path>",
@@ -1262,6 +1266,9 @@ async function parseHistoryCommand(
   if (revision && options.all) {
     throw new Error("`hunk log` accepts either a revision/range or --all, not both.");
   }
+  if (options.watch && options.static) {
+    throw new Error("`hunk log --watch` needs the interactive browser; drop --static.");
+  }
   const extensionPaths = Array.isArray(options.extension)
     ? options.extension.filter((value): value is string => typeof value === "string")
     : [];
@@ -1282,6 +1289,7 @@ async function parseHistoryCommand(
     format,
     ascii: Boolean(options.ascii),
     static: Boolean(options.static),
+    ...(options.watch ? { watch: true } : {}),
     ...(typeof options.theme === "string" ? { theme: options.theme } : {}),
     ...(typeof options.vcs === "string" ? { vcs: options.vcs } : {}),
     extensionsEnabled: extensionsEnabled && options.extensions !== false,

@@ -207,6 +207,7 @@ The selected VCS provider defines revision, filtering, and review semantics.
 | `--theme <id>`             | use the same theme as Hunk review                               |
 | `--ascii`                  | use an ASCII graph                                              |
 | `--static`                 | print static output, paging when needed                         |
+| `--watch`                  | auto-refresh when repository history changes                    |
 | `--vcs <id>`               | select a VCS history provider                                   |
 | `--extension <path>`       | load an extension entry file or directory (repeatable)          |
 | `--no-extensions`          | disable user extensions for this run                            |

@@ -66,6 +66,8 @@ export interface HistoryBootstrap {
     signal?: AbortSignal,
   ): Promise<ExtensionVcsHistoryRangeReviewAction>;
   reopenSource(signal?: AbortSignal): Promise<VcsHistorySource>;
+  /** Cheap provider signature used by `hunk log --watch`. */
+  watchSignature?(signal?: AbortSignal): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -200,6 +202,11 @@ export async function loadHistoryBootstrap({
       },
     }),
     reopenSource: cursor.reopenSource,
+    ...(adapter.history?.watchSignature && {
+      async watchSignature(signal?: AbortSignal) {
+        return adapter.history!.watchSignature!(historyInput, { cwd: repoRoot, signal });
+      },
+    }),
     close: cursor.close,
   };
 }

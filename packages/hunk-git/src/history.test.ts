@@ -8,6 +8,7 @@ import {
   gitHistoryUsesBoundaryTopology,
   parseGitHistory,
   planGitHistoryRangeReview,
+  readGitHistoryWatchSignature,
 } from "./history";
 
 describe("Git history production", () => {
@@ -317,5 +318,40 @@ describe("Git history production", () => {
         ].join("\0"),
       ),
     ).toThrow("invalid history object id");
+  });
+
+  test("watch signature follows commits and branch switches", () => {
+    const repo = mkdtempSync(join(tmpdir(), "hunk-git-history-watch-"));
+    const git = (...args: string[]) => {
+      const result = Bun.spawnSync(["git", ...args], {
+        cwd: repo,
+        stdin: "ignore",
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      if (result.exitCode !== 0) throw new Error(result.stderr.toString());
+      return result.stdout.toString().trim();
+    };
+    try {
+      git("init", "--quiet");
+      git("config", "user.name", "Test");
+      git("config", "user.email", "test@example.com");
+      writeFileSync(join(repo, "a.txt"), "a\n");
+      git("add", "a.txt");
+      git("commit", "--quiet", "-m", "first");
+      const first = readGitHistoryWatchSignature({ cwd: repo });
+      expect(readGitHistoryWatchSignature({ cwd: repo })).toBe(first);
+
+      writeFileSync(join(repo, "b.txt"), "b\n");
+      git("add", "b.txt");
+      git("commit", "--quiet", "-m", "second");
+      const second = readGitHistoryWatchSignature({ cwd: repo });
+      expect(second).not.toBe(first);
+
+      git("checkout", "--quiet", "-b", "side");
+      expect(readGitHistoryWatchSignature({ cwd: repo })).not.toBe(second);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
   });
 });

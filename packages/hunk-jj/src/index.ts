@@ -16,6 +16,7 @@ import {
   loadJjReviewCommits,
   openJjHistory,
   planJjHistoryRangeReview,
+  readJjHistoryWatchSignature,
 } from "./history";
 import { readJjFileBytes, readJjFileSource, type JjFileSourceSpec } from "./source";
 import { describeDiffRange } from "@hunk/vcs/diff-target";
@@ -209,6 +210,9 @@ export function createJjVcsAdapter({ jjExecutable = "jj" }: Readonly<JjVcsAdapte
       },
       planRangeReview(selection, { cwd, signal }, options?: { parentRevisionId?: string }) {
         return planJjHistoryRangeReview(selection, { cwd, jjExecutable, signal }, options);
+      },
+      watchSignature(_input, { cwd }) {
+        return readJjHistoryWatchSignature({ cwd, jjExecutable });
       },
     },
     operations: {

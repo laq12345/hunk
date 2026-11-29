@@ -1,5 +1,6 @@
 import { createHistoryLaneCheckpoint, planHistoryPage } from "../../core/history/lanePlanner";
 import type { HistoryGraphRow, HistoryLaneCheckpoint } from "../../core/history/types";
+import { createWatchController, type WatchController } from "../../core/watch/controller";
 import { sanitizeTerminalLine } from "../../lib/terminalText";
 import type { HistoryRuntime } from "../history/types";
 import { planLogViewportGeometry } from "./geometry";
@@ -38,6 +39,11 @@ export interface LogSnapshot {
   presentation: LogPresentation;
 }
 
+export interface LogControllerOptions {
+  /** Poll the provider watch signature and refresh when history changes. */
+  watch?: boolean;
+}
+
 /** Retain interactive log state independently of renderer mount/unmount cycles. */
 export class LogController {
   private source: HistoryRuntime["source"];
@@ -54,9 +60,15 @@ export class LogController {
   private viewportBodyHeight = 1;
   private noticeTimer: ReturnType<typeof setTimeout> | null = null;
   private startupNotices = new Set<string>();
+  private watch: WatchController | undefined;
+  private watchAbort = new AbortController();
+  private watchStarted = false;
   private snapshot: LogSnapshot;
 
-  constructor(private readonly runtime: HistoryRuntime) {
+  constructor(
+    private readonly runtime: HistoryRuntime,
+    private readonly options: LogControllerOptions = {},
+  ) {
     this.source = runtime.source;
     const startupNotices = runtime.notices.map(sanitizeTerminalLine).filter(Boolean);
     this.startupNotices = new Set(startupNotices);
@@ -359,6 +371,42 @@ export class LogController {
     if (key === "graph") this.clampViewport(this.viewportBodyHeight);
   }
 
+  /** Start polling the provider signature; call once after the first page loads. */
+  async startWatch() {
+    if (this.watchStarted || !this.options.watch || this.closed) return;
+    this.watchStarted = true;
+    const watchSignature = this.runtime.watchSignature;
+    if (!watchSignature) {
+      this.setNotice("This provider cannot watch history; press r to refresh.");
+      return;
+    }
+    let initialSignature: string;
+    try {
+      initialSignature = await watchSignature(this.watchAbort.signal);
+    } catch (error) {
+      if (!this.closed) {
+        this.setNotice(
+          `Auto-refresh unavailable: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+      return;
+    }
+    if (this.closed) return;
+    this.watch = createWatchController({
+      initialSignature,
+      getSignature: (signal) => watchSignature(signal),
+      refresh: () => this.refresh(),
+      pollOnly: true,
+      reportError: (error) => {
+        if (!this.closed) {
+          this.setNotice(
+            `Auto-refresh failed: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+      },
+    });
+  }
+
   /** Refresh the provider cursor while reconciling selection by immutable revision id. */
   async refresh() {
     if (this.refreshPromise) return this.refreshPromise;
@@ -500,6 +548,9 @@ export class LogController {
     this.generation += 1;
     this.selectionGeneration += 1;
     this.navigationTarget = null;
+    this.watch?.close();
+    this.watch = undefined;
+    this.watchAbort.abort();
     this.abort.abort();
     if (this.noticeTimer) clearTimeout(this.noticeTimer);
     this.noticeTimer = null;

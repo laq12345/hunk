@@ -540,17 +540,19 @@ export function toInternalVcsAdapter(
 
   const history = adapterFields.history;
   const historyFields = isPlainObject(history)
-    ? snapshotProperties(history, ["open", "planReview", "planRangeReview"])
+    ? snapshotProperties(history, ["open", "planReview", "planRangeReview", "watchSignature"])
     : undefined;
   const historyOpen = historyFields?.open;
   const historyPlanReview = historyFields?.planReview;
   const historyPlanRangeReview = historyFields?.planRangeReview;
+  const historyWatchSignature = historyFields?.watchSignature;
   if (
     history !== undefined &&
     (!isPlainObject(history) ||
       typeof historyOpen !== "function" ||
       typeof historyPlanReview !== "function" ||
-      (historyPlanRangeReview !== undefined && typeof historyPlanRangeReview !== "function"))
+      (historyPlanRangeReview !== undefined && typeof historyPlanRangeReview !== "function") ||
+      (historyWatchSignature !== undefined && typeof historyWatchSignature !== "function"))
   ) {
     throw new Error("registerVcsAdapter history must provide open() and planReview() functions.");
   }
@@ -670,6 +672,26 @@ export function toInternalVcsAdapter(
                 );
               }
               return action;
+            } catch (error) {
+              throw toUserFacingError(error);
+            }
+          },
+        }),
+        ...(typeof historyWatchSignature === "function" && {
+          async watchSignature(input, context) {
+            try {
+              const signature = await historyWatchSignature.call(
+                history,
+                {
+                  ...input,
+                  ...(input.pathspecs ? { pathspecs: [...input.pathspecs] } : {}),
+                },
+                context,
+              );
+              if (typeof signature !== "string") {
+                throw new Error("VCS history watchSignature() must return a string.");
+              }
+              return signature;
             } catch (error) {
               throw toUserFacingError(error);
             }
